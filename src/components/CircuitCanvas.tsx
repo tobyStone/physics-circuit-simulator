@@ -150,48 +150,48 @@ export default function CircuitCanvas({ circuit, components, onComponentClick }:
             }}
             onClick={() => onComponentClick && onComponentClick(c.id)}
           >
-            <div className={`absolute z-20 ${
-              c.metadata?.labelPos === 'left' ? 'right-full top-0 mr-3' :
-              c.metadata?.labelPos === 'bottom' ? 'top-full mt-3' :
-              isVertical ? 'left-full top-0 ml-3' : 'bottom-full mb-3'
-            } text-xs font-bold text-text bg-background/80 px-2 py-1 rounded border border-border/30 shadow-lg whitespace-nowrap`}>
-              {c.name}
-            </div>
             <ComponentRenderer component={c} isWater={isWater} />
-            <div className={`absolute z-20 ${
-              c.metadata?.labelPos === 'left' ? 'right-full bottom-0 mr-3' :
-              c.metadata?.labelPos === 'top' ? 'bottom-full mb-3' :
-              isVertical ? 'left-full bottom-0 ml-3' : 'top-full mt-3'
-            } px-2 py-1 bg-black/50 backdrop-blur-sm rounded text-[10px] text-text-muted font-mono whitespace-nowrap border border-border`}>
-              {isWater ? (
-                c.metadata?.waterRole === 'pump' || c.type === 'Battery' ? (
-                  `${c.value.toFixed(1)} bar (${c.value.toFixed(1)}V) | ${c.current.toFixed(2)} L/s`
-                ) : c.metadata?.waterRole === 'valve' || c.type === 'Switch' ? (
-                  c.value === 1 ? 'VALVE OPEN (FLOWING)' : 'VALVE SHUT (BLOCKED)'
-                ) : c.metadata?.waterRole === 'constriction' || c.type === 'Resistor' ? (
-                  `Restriction: ${c.value.toFixed(1)} Ω | Flow: ${c.current.toFixed(2)} L/s`
-                ) : c.metadata?.waterRole === 'flowmeter' || c.type === 'Ammeter' ? (
-                  `Flow Rate: ${c.current.toFixed(2)} L/s (= ${c.current.toFixed(2)} A)`
-                ) : c.metadata?.waterRole === 'manometer' || c.type === 'Voltmeter' ? (
-                  `Pressure Drop: ${c.voltageDrop.toFixed(1)} bar (= ${c.voltageDrop.toFixed(1)} V)`
+            <div className={`absolute z-20 flex flex-col items-center justify-center pointer-events-none ${
+              c.metadata?.labelPos === 'left' ? 'right-full mr-3 top-1/2 -translate-y-1/2' :
+              c.metadata?.labelPos === 'right' ? 'left-full ml-3 top-1/2 -translate-y-1/2' :
+              c.metadata?.labelPos === 'bottom' ? 'top-full mt-2.5 left-1/2 -translate-x-1/2' :
+              c.metadata?.labelPos === 'top' ? 'bottom-full mb-2.5 left-1/2 -translate-x-1/2' :
+              isVertical ? 'left-full ml-3 top-1/2 -translate-y-1/2' : 'bottom-full mb-2.5 left-1/2 -translate-x-1/2'
+            } px-2.5 py-1 bg-black/75 backdrop-blur-md rounded-md border border-border/60 shadow-lg whitespace-nowrap text-center`}>
+              <div className="text-[11px] font-bold text-text leading-tight tracking-wide">
+                {c.name}
+              </div>
+              <div className="text-[10px] text-text-muted font-mono leading-tight mt-0.5">
+                {isWater ? (
+                  c.metadata?.waterRole === 'pump' || c.type === 'Battery' ? (
+                    `${c.value.toFixed(1)} bar (${c.value.toFixed(1)}V) | ${c.current.toFixed(2)} L/s`
+                  ) : c.metadata?.waterRole === 'valve' || c.type === 'Switch' ? (
+                    c.value === 1 ? <span className="text-cyan-400 font-bold">VALVE OPEN</span> : <span className="text-text-muted">VALVE SHUT</span>
+                  ) : c.metadata?.waterRole === 'constriction' || c.type === 'Resistor' ? (
+                    `Restriction: ${c.value.toFixed(1)} Ω | Flow: ${c.current.toFixed(2)} L/s`
+                  ) : c.metadata?.waterRole === 'flowmeter' || c.type === 'Ammeter' ? (
+                    `Flow: ${c.current.toFixed(2)} L/s`
+                  ) : c.metadata?.waterRole === 'manometer' || c.type === 'Voltmeter' ? (
+                    `ΔP: ${c.voltageDrop.toFixed(1)} bar`
+                  ) : (
+                    `${c.value} | ${formatCurrent(c.current)}`
+                  )
+                ) : c.type === 'Battery' ? (
+                  `${c.value.toFixed(1)}V | ${formatCurrent(c.current)}`
+                ) : c.type === 'Switch' ? (
+                  c.value === 1 ? <span className="text-emerald-400 font-bold">CLOSED</span> : <span className="text-amber-400 font-bold">OPEN</span>
+                ) : c.type === 'Lamp' ? (
+                  c.current > 0 ? (
+                    <span className="text-amber-400 font-bold">LIT ({formatCurrent(c.current)})</span>
+                  ) : (
+                    <span className="text-text-muted">UNLIT</span>
+                  )
+                ) : circuit.metadata?.resistanceOnly || c.metadata?.resistanceOnly ? (
+                  `${c.value} Ω | ${formatCurrent(c.current)}`
                 ) : (
-                  `${c.value} | ${formatCurrent(c.current)}`
-                )
-              ) : c.type === 'Battery' ? (
-                `${c.value.toFixed(2)}V | ${formatCurrent(c.current)}`
-              ) : c.type === 'Switch' ? (
-                c.value === 1 ? 'CLOSED' : 'OPEN'
-              ) : c.type === 'Lamp' ? (
-                c.current > 0 ? (
-                  <span className="text-amber-400 font-bold">LIT ({formatCurrent(c.current)})</span>
-                ) : (
-                  <span className="text-text-muted">UNLIT</span>
-                )
-              ) : circuit.metadata?.resistanceOnly || c.metadata?.resistanceOnly ? (
-                `${c.value} Ω | ${formatCurrent(c.current)}`
-              ) : (
-                `${c.voltageDrop.toFixed(2)}V | ${formatCurrent(c.current)}`
-              )}
+                  `${c.voltageDrop.toFixed(2)}V | ${formatCurrent(c.current)}`
+                )}
+              </div>
             </div>
           </motion.div>
         );

@@ -46,7 +46,7 @@ Answer:
     { 
       id: 'sw1', 
       type: 'Switch', 
-      name: 'S1 closed', 
+      name: 'Switch S1', 
       value: 1, 
       current: 0.6, 
       voltageDrop: 0, 
@@ -64,7 +64,7 @@ Answer:
     { 
       id: 'lamp1', 
       type: 'Lamp', 
-      name: 'L1 lit', 
+      name: 'Lamp L1', 
       value: 10, 
       current: 0.6, 
       voltageDrop: 6, 
@@ -75,7 +75,7 @@ Answer:
     { 
       id: 'sw2', 
       type: 'Switch', 
-      name: 'S2 closed', 
+      name: 'Switch S2', 
       value: 1, 
       current: 0.6, 
       voltageDrop: 0, 
@@ -93,7 +93,7 @@ Answer:
     { 
       id: 'lamp2', 
       type: 'Lamp', 
-      name: 'L2 lit', 
+      name: 'Lamp L2', 
       value: 10, 
       current: 0.6, 
       voltageDrop: 6, 
@@ -104,7 +104,7 @@ Answer:
     { 
       id: 'sw3', 
       type: 'Switch', 
-      name: 'S3 open', 
+      name: 'Switch S3', 
       value: 0, 
       current: 0, 
       voltageDrop: 6, 
@@ -122,7 +122,7 @@ Answer:
     { 
       id: 'lamp3', 
       type: 'Lamp', 
-      name: 'L3', 
+      name: 'Lamp L3', 
       value: 10, 
       current: 0, 
       voltageDrop: 0, 

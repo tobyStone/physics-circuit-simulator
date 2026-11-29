@@ -34,7 +34,7 @@ Adjust any slider to see how changing branch values affects the overall circuit 
     { 
       id: 'res1', 
       type: 'Resistor', 
-      name: 'Series Resistor 1 (50Ω)', 
+      name: 'Series Resistor 1', 
       value: 50, 
       current: 0, 
       voltageDrop: 0, 
@@ -43,7 +43,7 @@ Adjust any slider to see how changing branch values affects the overall circuit 
     { 
       id: 'res2', 
       type: 'Resistor', 
-      name: 'Parallel Resistor 2 (50Ω)', 
+      name: 'Parallel Resistor 2', 
       value: 50, 
       current: 0, 
       voltageDrop: 0, 
@@ -52,7 +52,7 @@ Adjust any slider to see how changing branch values affects the overall circuit 
     { 
       id: 'res3', 
       type: 'Resistor', 
-      name: 'Parallel Resistor 3 (50Ω)', 
+      name: 'Parallel Resistor 3', 
       value: 50, 
       current: 0, 
       voltageDrop: 0, 
