@@ -186,10 +186,14 @@ export default function CircuitCanvas({ circuit, components, onComponentClick }:
                   ) : (
                     <span className="text-text-muted">UNLIT</span>
                   )
+                ) : c.type === 'Ammeter' ? (
+                  `${formatCurrent(c.current)}`
+                ) : c.type === 'Voltmeter' ? (
+                  `${c.voltageDrop.toFixed(2)}V`
                 ) : circuit.metadata?.resistanceOnly || c.metadata?.resistanceOnly ? (
                   `${c.value} Ω | ${formatCurrent(c.current)}`
                 ) : (
-                  `${c.voltageDrop.toFixed(2)}V | ${formatCurrent(c.current)}`
+                  `${c.value} Ω | ${c.voltageDrop.toFixed(1)}V | ${formatCurrent(c.current)}`
                 )}
               </div>
             </div>

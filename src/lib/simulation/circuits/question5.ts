@@ -37,7 +37,7 @@ Answer:
     { 
       id: 'bat1', 
       type: 'Battery', 
-      name: 'Power Supply (Current Control)', 
+      name: 'Power Supply', 
       value: 12, 
       current: 0.6, 
       voltageDrop: 12, 
@@ -55,7 +55,7 @@ Answer:
     { 
       id: 'am1', 
       type: 'Ammeter', 
-      name: 'A1 (Series Current)', 
+      name: 'Ammeter A1', 
       value: 0, 
       current: 0.6, 
       voltageDrop: 0, 
@@ -84,7 +84,7 @@ Answer:
     { 
       id: 'am2', 
       type: 'Ammeter', 
-      name: 'A2 (Branch 2 Current)', 
+      name: 'Ammeter A2', 
       value: 0, 
       current: 0.6, 
       voltageDrop: 0, 
@@ -113,7 +113,7 @@ Answer:
     { 
       id: 'am3', 
       type: 'Ammeter', 
-      name: 'A3 (Branch 3 Current)', 
+      name: 'Ammeter A3', 
       value: 0, 
       current: 0, 
       voltageDrop: 0, 
