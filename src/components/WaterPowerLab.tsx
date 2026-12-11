@@ -1,8 +1,8 @@
 "use client";
 
-import { Play, Pause, RotateCcw, Flame, Zap, Gauge, Clock, SlidersHorizontal } from "lucide-react";
+import { Play, Pause, RotateCcw, Flame, Zap, Gauge, Clock, SlidersHorizontal, Droplets } from "lucide-react";
 
-export type WaterLabMode = "basic" | "power";
+export type WaterLabMode = "water-only" | "basic" | "power";
 export type WaterHoldMode = "voltage" | "current";
 
 export interface WaterExperimentPreset {
@@ -55,6 +55,8 @@ export function WaterTopBar({
   onSnapshot10s,
   onResetTimer,
 }: WaterTopBarProps) {
+  const isWaterOnly = mode === "water-only";
+  const isBasicMode = mode === "basic";
   const isPowerMode = mode === "power";
   const powerHeat = power > 0 ? Math.min(1, Math.pow(power / 96, 0.65)) : 0;
 
@@ -66,14 +68,25 @@ export function WaterTopBar({
           <div className="inline-flex rounded-lg bg-black/50 p-1 border border-border/70">
             <button
               type="button"
+              onClick={() => onModeChange("water-only")}
+              className={`px-3 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
+                isWaterOnly
+                  ? "bg-sky-500/25 text-sky-300 border border-sky-400/40 shadow-[0_0_10px_rgba(56,189,248,0.18)]"
+                  : "text-text-muted hover:text-text border border-transparent"
+              }`}
+            >
+              <Droplets size={13} /> Water Only
+            </button>
+            <button
+              type="button"
               onClick={() => onModeChange("basic")}
               className={`px-3 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer ${
-                !isPowerMode
+                isBasicMode
                   ? "bg-cyan-500/25 text-cyan-300 border border-cyan-400/40 shadow-[0_0_10px_rgba(0,240,255,0.15)]"
                   : "text-text-muted hover:text-text border border-transparent"
               }`}
             >
-              Basic (V = IR)
+              Ohm&apos;s Law (V = IR)
             </button>
             <button
               type="button"
@@ -88,7 +101,9 @@ export function WaterTopBar({
             </button>
           </div>
           <span className="text-[11px] text-text-muted hidden xl:inline">
-            Simplified 1:1 teaching scale (1 bar ↔ 1 V, 1 L/s ↔ 1 A)
+            {isWaterOnly
+              ? "Pure water system — explore pump pressure, pipe narrowing, and flow rate"
+              : "Simplified 1:1 teaching scale (1 bar ↔ 1 V, 1 L/s ↔ 1 A)"}
           </span>
         </div>
 
@@ -134,36 +149,52 @@ export function WaterTopBar({
       <div className={`grid gap-2.5 ${isPowerMode ? "grid-cols-2 sm:grid-cols-3 lg:grid-cols-6" : "grid-cols-3 max-w-2xl"}`}>
         {/* 1. Current / Flow */}
         <div className="rounded-xl bg-surface/80 border border-cyan-500/30 px-3 py-2 flex flex-col items-center">
-          <span className="text-[10px] text-cyan-400 font-semibold uppercase tracking-wider">Water Flow (I)</span>
+          <span className="text-[10px] text-cyan-400 font-semibold uppercase tracking-wider">
+            {isWaterOnly ? "Water Flow Rate" : "Water Flow (I)"}
+          </span>
           <span className="text-xl font-mono font-bold text-cyan-300 tabular-nums">
             {current.toFixed(2)}
             <span className="text-xs text-cyan-400/80 ml-1">{isPowerMode ? "A" : "L/s"}</span>
           </span>
           <span className="text-[10px] text-text-muted font-mono">
-            {isPowerMode ? `${current.toFixed(2)} L/s • ${current.toFixed(2)} C/s` : `= ${current.toFixed(2)} A`}
+            {isWaterOnly
+              ? "litres per second"
+              : isPowerMode
+                ? `${current.toFixed(2)} L/s • ${current.toFixed(2)} C/s`
+                : `= ${current.toFixed(2)} A`}
           </span>
         </div>
 
         {/* 2. Voltage / Pressure Diff */}
         <div className="rounded-xl bg-surface/80 border border-cyan-500/30 px-3 py-2 flex flex-col items-center">
-          <span className="text-[10px] text-cyan-400 font-semibold uppercase tracking-wider">Potential Diff (V)</span>
+          <span className="text-[10px] text-cyan-400 font-semibold uppercase tracking-wider">
+            {isWaterOnly ? "Pressure Difference" : "Potential Diff (V)"}
+          </span>
           <span className="text-xl font-mono font-bold text-cyan-300 tabular-nums">
             {voltage.toFixed(1)}
             <span className="text-xs text-cyan-400/80 ml-1">{isPowerMode ? "V" : "bar"}</span>
           </span>
           <span className="text-[10px] text-text-muted font-mono">
-            {isPowerMode ? `${voltage.toFixed(1)} bar pressure` : `= ${voltage.toFixed(1)} V`}
+            {isWaterOnly
+              ? "pump push"
+              : isPowerMode
+                ? `${voltage.toFixed(1)} bar pressure`
+                : `= ${voltage.toFixed(1)} V`}
           </span>
         </div>
 
         {/* 3. Resistance / Restriction */}
         <div className="rounded-xl bg-surface/80 border border-cyan-500/30 px-3 py-2 flex flex-col items-center">
-          <span className="text-[10px] text-cyan-400 font-semibold uppercase tracking-wider">Restriction (R)</span>
+          <span className="text-[10px] text-cyan-400 font-semibold uppercase tracking-wider">
+            {isWaterOnly ? "Pipe Narrowing" : "Restriction (R)"}
+          </span>
           <span className="text-xl font-mono font-bold text-cyan-300 tabular-nums">
             {resistance.toFixed(1)}
-            <span className="text-xs text-cyan-400/80 ml-1">Ω</span>
+            {!isWaterOnly && <span className="text-xs text-cyan-400/80 ml-1">Ω</span>}
           </span>
-          <span className="text-[10px] text-text-muted font-mono">narrow pipe</span>
+          <span className="text-[10px] text-text-muted font-mono">
+            {isWaterOnly ? "restriction level" : "narrow pipe"}
+          </span>
         </div>
 
         {/* 4–6: Power & Energy Cards */}

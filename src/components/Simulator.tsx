@@ -24,7 +24,7 @@ export default function Simulator() {
   const [isGenerateModalOpen, setIsGenerateModalOpen] = useState(false);
 
   // Water Analogy Power & Energy Lab state
-  const [waterLabMode, setWaterLabMode] = useState<WaterLabMode>("power");
+  const [waterLabMode, setWaterLabMode] = useState<WaterLabMode>("water-only");
   const [waterHoldMode, setWaterHoldMode] = useState<WaterHoldMode>("voltage");
   const [lockedCurrent, setLockedCurrent] = useState<number>(2.0);
   const [elapsedTime, setElapsedTime] = useState<number>(10.0);
@@ -54,6 +54,7 @@ export default function Simulator() {
 
   // Initialize and run simulation on mount or circuit change
   useEffect(() => {
+    setWaterLabMode("water-only");
     setIsRunning(false);
     setIsAccumulating(false);
     setElapsedTime(10.0);
@@ -133,7 +134,7 @@ export default function Simulator() {
 
   const handleWaterModeChange = (mode: WaterLabMode) => {
     setWaterLabMode(mode);
-    if (mode === "basic") {
+    if (mode !== "power") {
       setIsRunning(false);
       setWaterHoldMode("voltage");
       if (waterVoltage > 24) {
@@ -236,12 +237,14 @@ export default function Simulator() {
             ))}
           </select>
           <p className="text-xs text-text-muted mt-2 leading-relaxed">
-            {activeCircuit.description}
+            {isWater && waterLabMode === "water-only"
+              ? "Explore how pump pressure, pipe narrowing, and the control valve affect the rate of water flow."
+              : activeCircuit.description}
           </p>
-          {activeCircuit.sqaNotes && (
+          {activeCircuit.sqaNotes && !(isWater && waterLabMode === "water-only") && (
             <button 
               onClick={() => setIsNotesOpen(true)}
-              className="mt-3 flex items-center justify-center gap-2 w-full py-2 bg-accent/10 hover:bg-accent/20 border border-accent/30 rounded-lg text-sm text-accent transition-all"
+              className="mt-3 flex items-center justify-center gap-2 w-full py-2 bg-accent/10 hover:bg-accent/20 border border-accent/30 rounded-lg text-sm text-accent transition-all cursor-pointer"
             >
               <BookOpen size={16} /> SQA Study Notes
             </button>
@@ -277,9 +280,15 @@ export default function Simulator() {
               className="glass-panel p-4 flex flex-col gap-3"
             >
               <div className="flex justify-between items-center">
-                <span className="text-sm font-medium">{c.name}</span>
+                <span className="text-sm font-medium">
+                  {isWater && waterLabMode === "water-only"
+                    ? (c.id === 'pump1' ? 'Water Pump Pressure' : c.id === 'constriction1' ? 'Pipe Narrowing' : c.name)
+                    : c.name}
+                </span>
                 <span className="text-xs font-mono bg-black/30 px-2 py-1 rounded text-accent">
-                  {`${c.value} ${c.metadata?.unit || ''}`}
+                  {isWater && waterLabMode === "water-only"
+                    ? (c.id === 'pump1' ? `${c.value} bar` : `${c.value.toFixed(1)}`)
+                    : `${c.value} ${c.metadata?.unit || ''}`}
                 </span>
               </div>
               
@@ -391,7 +400,8 @@ export default function Simulator() {
           />
           <CircuitCanvas 
             circuit={activeCircuit} 
-            components={safeComponents} 
+            components={safeComponents}
+            waterMode={isWater ? waterLabMode : undefined}
             onComponentClick={(id) => {
               const c = safeComponents.find(comp => comp.id === id);
               if (c?.type === 'Switch') {

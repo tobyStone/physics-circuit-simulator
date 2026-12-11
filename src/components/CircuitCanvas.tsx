@@ -5,9 +5,10 @@ interface CircuitCanvasProps {
   circuit: CircuitModel;
   components: CircuitComponent[];
   onComponentClick?: (id: string) => void;
+  waterMode?: "water-only" | "basic" | "power";
 }
 
-export default function CircuitCanvas({ circuit, components, onComponentClick }: CircuitCanvasProps) {
+export default function CircuitCanvas({ circuit, components, onComponentClick, waterMode }: CircuitCanvasProps) {
   // Grid settings
   const gridSize = 100;
   const offsetX = 100;
@@ -166,7 +167,7 @@ export default function CircuitCanvas({ circuit, components, onComponentClick }:
             }}
             onClick={() => onComponentClick && onComponentClick(c.id)}
           >
-            <ComponentRenderer component={c} isWater={isWater} />
+            <ComponentRenderer component={c} isWater={isWater} waterMode={waterMode} />
             <div className={`absolute z-20 flex flex-col items-center justify-center pointer-events-none ${
               c.metadata?.labelPos === 'left' ? 'right-full mr-3 top-1/2 -translate-y-1/2' :
               c.metadata?.labelPos === 'right' ? 'left-full ml-3 top-1/2 -translate-y-1/2' :
@@ -175,32 +176,65 @@ export default function CircuitCanvas({ circuit, components, onComponentClick }:
               isVertical ? 'left-full ml-3 top-1/2 -translate-y-1/2' : 'bottom-full mb-2.5 left-1/2 -translate-x-1/2'
             } px-2.5 py-1 bg-black/75 backdrop-blur-md rounded-md border border-border/60 shadow-lg whitespace-nowrap text-center`}>
               <div className="text-[11px] font-bold text-text leading-tight tracking-wide">
-                {c.name}
+                {isWater && waterMode === "water-only" ? (
+                  c.metadata?.waterRole === 'pump' ? 'Water Pump' :
+                  c.metadata?.waterRole === 'valve' ? (c.value === 1 ? 'Control Valve (Open)' : 'Control Valve (Shut)') :
+                  c.metadata?.waterRole === 'flowmeter' ? 'Flow Meter' :
+                  c.metadata?.waterRole === 'constriction' ? 'Pipe Constriction' :
+                  c.metadata?.waterRole === 'manometer' ? 'Pressure Gauge' :
+                  c.name
+                ) : c.name}
               </div>
               <div className="text-[10px] text-text-muted font-mono leading-tight mt-0.5">
                 {isWater ? (
-                  c.metadata?.waterRole === 'pump' || c.type === 'Battery' ? (
+                  waterMode === "water-only" ? (
+                    c.metadata?.waterRole === 'pump' || c.type === 'Battery' ? (
+                      `${c.value.toFixed(1)} bar | ${c.current.toFixed(2)} L/s`
+                    ) : c.metadata?.waterRole === 'valve' || c.type === 'Switch' ? (
+                      c.value === 1 ? (
+                        <span className="text-cyan-400 font-bold">VALVE OPEN (FLOWING)</span>
+                      ) : (
+                        <span className="text-amber-400 font-bold">
+                          VALVE SHUT ({c.voltageDrop.toFixed(1)} bar | NO FLOW)
+                        </span>
+                      )
+                    ) : c.metadata?.waterRole === 'constriction' || c.type === 'Resistor' ? (
+                      `Narrowing: ${c.value.toFixed(1)}`
+                    ) : c.metadata?.waterRole === 'flowmeter' || c.type === 'Ammeter' ? (
+                      `${c.current.toFixed(2)} L/s`
+                    ) : c.metadata?.waterRole === 'manometer' || c.type === 'Voltmeter' ? (
+                      `${c.voltageDrop.toFixed(1)} bar`
+                    ) : (
+                      `${c.value.toFixed(1)}`
+                    )
+                  ) : c.metadata?.waterRole === 'pump' || c.type === 'Battery' ? (
                     `${c.value.toFixed(1)} bar (${c.value.toFixed(1)}V) | ${c.current.toFixed(2)} L/s`
                   ) : c.metadata?.waterRole === 'valve' || c.type === 'Switch' ? (
                     c.value === 1 ? (
                       <span className="text-cyan-400 font-bold">VALVE OPEN (FLOWING)</span>
                     ) : (
                       <span className="text-amber-400 font-bold">
-                        VALVE SHUT (ΔP = {c.voltageDrop.toFixed(1)}V | 0.0 W)
+                        {waterMode === "power"
+                          ? `VALVE SHUT (ΔP = ${c.voltageDrop.toFixed(1)}V | 0.0 W)`
+                          : `VALVE SHUT (ΔP = ${c.voltageDrop.toFixed(1)} bar / ${c.voltageDrop.toFixed(1)}V)`}
                       </span>
                     )
                   ) : c.metadata?.waterRole === 'constriction' || c.type === 'Resistor' ? (
-                    (() => {
-                      const watts = Math.max(0, c.voltageDrop * c.current);
-                      return (
-                        <span>
-                          {c.value.toFixed(1)} Ω |{' '}
-                          <span className={watts > 0 ? 'text-amber-400 font-bold' : 'text-text-muted'}>
-                            {watts.toFixed(1)} W
+                    waterMode === "power" ? (
+                      (() => {
+                        const watts = Math.max(0, c.voltageDrop * c.current);
+                        return (
+                          <span>
+                            {c.value.toFixed(1)} Ω |{' '}
+                            <span className={watts > 0 ? 'text-amber-400 font-bold' : 'text-text-muted'}>
+                              {watts.toFixed(1)} W
+                            </span>
                           </span>
-                        </span>
-                      );
-                    })()
+                        );
+                      })()
+                    ) : (
+                      `${c.value.toFixed(1)} Ω | Flow: ${c.current.toFixed(2)} L/s`
+                    )
                   ) : c.metadata?.waterRole === 'flowmeter' || c.type === 'Ammeter' ? (
                     `Flow: ${c.current.toFixed(2)} L/s (= ${c.current.toFixed(2)} A)`
                   ) : c.metadata?.waterRole === 'manometer' || c.type === 'Voltmeter' ? (
@@ -236,7 +270,7 @@ export default function CircuitCanvas({ circuit, components, onComponentClick }:
   );
 }
 
-function ComponentRenderer({ component, isWater }: { component: CircuitComponent; isWater?: boolean }) {
+function ComponentRenderer({ component, isWater, waterMode }: { component: CircuitComponent; isWater?: boolean; waterMode?: "water-only" | "basic" | "power" }) {
   const isVertical = component.metadata?.orientation === 'vertical';
   const isActive = component.current > 0 || component.type === 'Ohmmeter';
   let strokeColor = isWater
@@ -287,7 +321,8 @@ function ComponentRenderer({ component, isWater }: { component: CircuitComponent
         );
         break;
       case 'constriction': {
-        const power = Math.max(0, component.voltageDrop * component.current);
+        const showThermal = waterMode === "power";
+        const power = showThermal ? Math.max(0, component.voltageDrop * component.current) : 0;
         const heat = power > 0 ? Math.min(1, Math.pow(power / 96, 0.65)) : 0;
         const gCol = Math.round(205 - heat * 145);
         const bCol = Math.round(65 - heat * 55);
