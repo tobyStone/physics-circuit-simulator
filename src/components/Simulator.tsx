@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { getCircuitList } from "@/lib/simulation/circuits";
+import { repairCustomCircuit } from "@/lib/simulation/repairCustomCircuit";
 import { CircuitModel, CircuitComponent } from "@/lib/simulation/types";
 import { motion } from "framer-motion";
 import { Settings, Zap, RotateCcw, BookOpen, X, Camera } from "lucide-react";
@@ -23,10 +24,7 @@ export default function Simulator() {
         const parsed = JSON.parse(saved) as CircuitModel[];
         // Strictly cap custom circuits to a maximum of 3
         const limited = parsed.slice(-3);
-        const rehydrated = limited.map(c => ({
-          ...c,
-          update: new Function('components', (c.updateFunctionBody || '') + '\nreturn components;') as any
-        }));
+        const rehydrated = limited.map(c => repairCustomCircuit(c));
         setCircuits(prev => {
           const defaults = prev.filter(p => !p.id.startsWith('generated-'));
           return [...defaults, ...rehydrated];
@@ -199,8 +197,23 @@ export default function Simulator() {
                  <div className="glass-panel p-4 px-6 flex flex-col items-center min-w-[120px] pointer-events-auto">
                     <span className="text-xs text-text-muted uppercase tracking-wider mb-1">Total Resistance</span>
                     <span className="text-2xl font-mono text-accent font-bold">
-                      {activeCircuit.metadata.calculateTotalResistance(safeComponents).toFixed(2)}
-                      <span className="text-sm text-accent/70 ml-1">Ω</span>
+                      {(() => {
+                        const rTotal = activeCircuit.metadata.calculateTotalResistance(safeComponents);
+                        if (!Number.isFinite(rTotal) || rTotal <= 0) {
+                          return (
+                            <>
+                              <span className="text-amber-400">∞</span>
+                              <span className="text-sm text-amber-400/70 ml-1">Ω</span>
+                            </>
+                          );
+                        }
+                        return (
+                          <>
+                            {rTotal.toFixed(2)}
+                            <span className="text-sm text-accent/70 ml-1">Ω</span>
+                          </>
+                        );
+                      })()}
                     </span>
                  </div>
                )}

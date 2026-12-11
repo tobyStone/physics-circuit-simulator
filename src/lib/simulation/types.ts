@@ -16,7 +16,7 @@ export interface CircuitModel {
   description: string;
   sqaNotes?: string;
   components: CircuitComponent[];
-  wirePaths: { from: string; to: string; currentSourceId: string; path?: {x: number, y: number}[] }[];
+  wirePaths: { from: string; to: string; currentSourceId: string; currentSourceIds?: string[]; path?: {x: number, y: number}[] }[];
   metadata?: Record<string, any>;
   // The update function takes the current state of components (like if a switch was toggled or slider moved)
   // and recalculates current and voltage drops.

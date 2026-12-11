@@ -50,14 +50,16 @@ export default function CircuitCanvas({ circuit, components, onComponentClick }:
           const midY = (startPt.y + endPt.y) / 2;
           
           let isReversed = false;
-          if (Math.abs(dx) > Math.abs(dy)) {
-            // Horizontal wire
-            if (midY < 10 && dx < 0) isReversed = true; // Top wire should flow right
-            if (midY >= 10 && dx > 0) isReversed = true; // Bottom wire should flow left
-          } else {
-            // Vertical wire
-            if (midX >= 10 && dy < 0) isReversed = true; // Right wire should flow down
-            if (midX < 10 && dy > 0) isReversed = true; // Left wire should flow up
+          if (!circuit.metadata?.preserveWireDirection) {
+            if (Math.abs(dx) > Math.abs(dy)) {
+              // Horizontal wire
+              if (midY < 10 && dx < 0) isReversed = true; // Top wire should flow right
+              if (midY >= 10 && dx > 0) isReversed = true; // Bottom wire should flow left
+            } else {
+              // Vertical wire
+              if (midX >= 10 && dy < 0) isReversed = true; // Right wire should flow down
+              if (midX < 10 && dy > 0) isReversed = true; // Left wire should flow up
+            }
           }
 
           // Find current for animation speed
@@ -65,12 +67,26 @@ export default function CircuitCanvas({ circuit, components, onComponentClick }:
           const fromComponent = components.find(c => c.id === wire.from);
           const toComponent = components.find(c => c.id === wire.to);
           
-          let current = sourceComponent ? Math.abs(sourceComponent.current) : 0;
+          let current = 0;
+          if (wire.currentSourceIds && wire.currentSourceIds.length > 0) {
+            current = wire.currentSourceIds.reduce((sum, id) => {
+              const comp = components.find(c => c.id === id);
+              return sum + (comp ? Math.abs(comp.current) : 0);
+            }, 0);
+          } else {
+            current = sourceComponent ? Math.abs(sourceComponent.current) : 0;
+          }
           
           const isVoltmeterWire = fromComponent?.type === 'Voltmeter' || toComponent?.type === 'Voltmeter';
           if (isVoltmeterWire) {
               current = 0; // Ideal voltmeters have infinite resistance, no current
-          } else if (current === 0 && components.length > 0) {
+          } else if (
+              circuit.id.startsWith('generated-') &&
+              !circuit.metadata?.repaired &&
+              current === 0 &&
+              (!sourceComponent || sourceComponent.type === 'Battery') &&
+              components.length > 0
+          ) {
               // Fallback: If AI forgot to update the battery current, use the max current of any main component
               const mainCurrents = components.filter(c => c.type !== 'Voltmeter').map(c => Math.abs(c.current));
               if (mainCurrents.length > 0) {
