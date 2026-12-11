@@ -3,55 +3,83 @@ import { CircuitModel, CircuitComponent } from '../types';
 export const waterAnalogyCircuit: CircuitModel = {
   id: 'water-analogy',
   name: 'Water Circuit Analogy',
-  description: 'Water pressure and pipe flow analogy for Ohm\'s Law: explore how pressure difference (voltage), pipe restriction (resistance), and water flow rate (current) interact.',
+  description: 'Explore Ohm\'s Law, energy per coulomb (E = QV), charge flow (Q = It), and electrical power (P = IV = I²R = V²/R) in one hydraulic model.',
   metadata: {
     isWater: true,
+    preserveWireDirection: true,
   },
-  sqaNotes: `The Hydraulic (Water) Analogy for Electrical Circuits:
-
-"Water pressure is such a useful analogy for potential difference (voltage) in electrical circuits. Current, rather than charge, is how fast the water is flowing."
+  sqaNotes: `The Hydraulic (Water) Analogy — Connecting V, I, R, Power & Energy:
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-THE ANALOGY MAPPING
+1. WATER METAPHOR ↔ ELECTRICAL CIRCUIT
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-Electrical Circuit            Water System
-----------------------------------------------------
-Charge (Q)                   Quantity of water (litres)
-Current (I)                  Flow rate of water (litres per second)
-Potential difference (V)     Pressure difference driving the water
-Resistance (R)               Restriction in the pipe, such as a narrow section
-Power Source (Battery)       Water Pump (creates pressure difference)
-Switch                       Control Valve / Tap (opens or shuts flow)
+Water Circuit              Electrical Circuit       Physical Meaning
+------------------------------------------------------------------------
+Water pump                 Battery / Power supply   Supplies energy
+Pressure difference        Potential difference (V) Energy per unit charge
+Water flow rate            Current (I)              Charge flowing per second
+Pipe constriction          Resistance (R)           Opposition to flow
+Flow meter                 Ammeter                  Measures flow rate
+Pressure difference gauge  Voltmeter                Measures potential diff.
+Control valve              Switch                   Opens or blocks flow
+
+Key conservation idea:
+Water is NOT consumed by the constriction, just as electrical charge is NOT consumed by a resistor. Energy is transferred, not charge lost.
+
+(Note: Real hydraulic bars and L/s are not numerically equal to volts and amps; this simulation uses simplified 1:1 teaching scaling to highlight the mathematical relationships.)
+
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+2. VOLTAGE, CURRENT, ENERGY & POWER
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+• Voltage = energy per coulomb:
+    E = Q × V        (1 V = 1 J/C)
+  At 12 V, every coulomb transfers 12 J of energy.
 
-WHY VOLTAGE IS LIKE PRESSURE:
-Imagine two pipes carrying water at the same flow rate, but under different pressure differences:
-• In the first pipe, water flows at a relatively low pressure difference.
-• In the second, water flows at the same rate but under a much higher pressure difference.
-The second system can transfer more energy each second, despite the same amount of water flowing.
+• Current = charge per second:
+    I = Q / t   →   Q = I × t
+  At 2.00 A, 2 coulombs pass every point each second.
 
-This is analogous to electricity:
-• 2 A at 3 V transfers 6 joules per second (6 Watts).
-• 2 A at 12 V transfers 24 joules per second (24 Watts).
-The higher voltage means more energy is transferred per coulomb (V = E / Q).
+• Electrical Power = rate of energy transfer:
+    E = I × t × V   →   P = E / t = I × V    (1 W = 1 J/s)
+  At 12 V and 2 A:  P = 2 × 12 = 24 W (24 J every second, or 240 J in 10 s).
 
-HOW OHM'S LAW CONNECTS THE THREE:
-Just as increasing water pressure generally increases the flow rate through a given pipe, increasing voltage generally increases the current through a fixed resistance:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+3. HOW RESISTANCE FITS IN (P = I²R  vs  P = V²/R)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Combining P = I × V with Ohm's Law (V = I × R):
+• Constant Current (I fixed):   P = I² × R
+  Narrowing the pipe while forcing the same flow requires higher pump pressure → MORE power!
+• Constant Voltage (V fixed):   P = V² / R
+  Narrowing the pipe at fixed pump pressure reduces flow → LESS power!
 
-        I = V / R
-        I = 12.0 V / 6.0 Ω = 2.00 A
-        (Flow Rate = Pressure / Restriction = 12.0 bar / 6.0 = 2.00 L/s)
+Use the "Hold Constant: Voltage (V) | Current (I)" toggle in the Power & Energy Lab to see both curves live.
 
-WHY THE ANALOGY IS SO POWERFUL:
-The analogy isn't perfect: voltage is specifically a difference in electric potential, just as water flow is driven by a pressure difference, rather than pressure alone.
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+4. CLASSROOM EXPERIMENTS (Start: 12 V, 6 Ω → 2 A, 24 W)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Experiment            V      R      I      Power
+------------------------------------------------
+Original circuit      12 V   6 Ω    2 A    24 W
+Double voltage        24 V   6 Ω    4 A    96 W  (4× power!)
+Double resistance     12 V   12 Ω   1 A    12 W  (½ power!)
+Halve resistance      12 V   3 Ω    4 A    48 W  (2× power!)
+Double V & double R   24 V   12 Ω   2 A    48 W  (same I, 2× power!)
 
-KEY TEACHING SUMMARY:
-"Charge is the water, current is how much water flows past a point each second, and potential difference is the pressure difference that drives the flow and determines the energy transferred per unit of charge."
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+5. CLOSING THE VALVE (OPEN SWITCH)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+When you shut the valve, pump pressure stays at 12 V, but flow drops to 0 A:
+    P = 12 V × 0 A = 0 W
+A potential difference can exist without energy continuously transferring to a load.
 
-TRY IT OUT:
-1. Increase the Water Pump Pressure slider: watch the water flow rate (current) speed up!
-2. Increase the Pipe Restriction slider: watch the narrowed pipe reduce the flow rate!
-3. Click the Control Valve to shut off the water completely!`,
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+6. FIVE KEY QUANTITIES SUMMARY
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+• Voltage (V)     — energy transferred by each coulomb (J/C)
+• Current (I)     — coulombs passing a point each second (C/s)
+• Power (P)       — energy transferred each second (J/s or W)
+• Resistance (R)  — opposition to the flow of charge (Ω)
+• Energy (E)      — total energy transferred over time (J)`,
   components: [
     // Water Pump (Battery)
     {
@@ -62,8 +90,8 @@ TRY IT OUT:
       current: 2.0,
       voltageDrop: 12.0,
       metadata: {
-        x: 3,
-        y: 3.5,
+        x: 2.6,
+        y: 3.0,
         orientation: 'vertical',
         adjustable: true,
         min: 0,
@@ -78,13 +106,13 @@ TRY IT OUT:
     {
       id: 'valve1',
       type: 'Switch',
-      name: 'Control Valve (Switch)',
+      name: 'Control Valve (Open)',
       value: 1, // Open / Flowing by default
       current: 2.0,
       voltageDrop: 0,
       metadata: {
-        x: 5.5,
-        y: 1.5,
+        x: 5.0,
+        y: 1.2,
         orientation: 'horizontal',
         labelPos: 'top',
         waterRole: 'valve',
@@ -99,14 +127,14 @@ TRY IT OUT:
       current: 2.0,
       voltageDrop: 0,
       metadata: {
-        x: 8.5,
-        y: 1.5,
+        x: 7.6,
+        y: 1.2,
         orientation: 'horizontal',
         labelPos: 'top',
         waterRole: 'flowmeter',
       },
     },
-    // Pipe Constriction (Resistor)
+    // Pipe Constriction (Resistor) — label positioned to the left inside the loop to avoid colliding with the Pressure Gauge
     {
       id: 'constriction1',
       type: 'Resistor',
@@ -115,15 +143,15 @@ TRY IT OUT:
       current: 2.0,
       voltageDrop: 12.0,
       metadata: {
-        x: 11,
-        y: 3.5,
+        x: 9.5,
+        y: 3.0,
         orientation: 'vertical',
         adjustable: true,
         min: 1,
         max: 20,
         step: 0.5,
         unit: 'Ω',
-        labelPos: 'right',
+        labelPos: 'left',
         waterRole: 'constriction',
       },
     },
@@ -136,8 +164,8 @@ TRY IT OUT:
       current: 0,
       voltageDrop: 12.0,
       metadata: {
-        x: 13,
-        y: 3.5,
+        x: 11.2,
+        y: 3.0,
         orientation: 'vertical',
         labelPos: 'right',
         waterRole: 'manometer',
@@ -150,28 +178,28 @@ TRY IT OUT:
       from: 'pump1',
       to: 'valve1',
       currentSourceId: 'pump1',
-      path: [{ x: 3, y: 3.5 }, { x: 3, y: 1.5 }, { x: 5.5, y: 1.5 }],
+      path: [{ x: 2.6, y: 3.0 }, { x: 2.6, y: 1.2 }, { x: 5.0, y: 1.2 }],
     },
     // Pipe: Valve across to Flow Meter
     {
       from: 'valve1',
       to: 'flowmeter1',
       currentSourceId: 'pump1',
-      path: [{ x: 5.5, y: 1.5 }, { x: 8.5, y: 1.5 }],
+      path: [{ x: 5.0, y: 1.2 }, { x: 7.6, y: 1.2 }],
     },
     // Pipe: Flow Meter across and down into Pipe Constriction
     {
       from: 'flowmeter1',
       to: 'constriction1',
       currentSourceId: 'pump1',
-      path: [{ x: 8.5, y: 1.5 }, { x: 11, y: 1.5 }, { x: 11, y: 3.5 }],
+      path: [{ x: 7.6, y: 1.2 }, { x: 9.5, y: 1.2 }, { x: 9.5, y: 3.0 }],
     },
     // Pipe: Constriction output down and return across bottom to Pump intake
     {
       from: 'constriction1',
       to: 'pump1',
       currentSourceId: 'pump1',
-      path: [{ x: 11, y: 3.5 }, { x: 11, y: 5.5 }, { x: 3, y: 5.5 }, { x: 3, y: 3.5 }],
+      path: [{ x: 9.5, y: 3.0 }, { x: 9.5, y: 4.8 }, { x: 2.6, y: 4.8 }, { x: 2.6, y: 3.0 }],
     },
 
     // Manometer tap: High pressure side before constriction
@@ -179,14 +207,14 @@ TRY IT OUT:
       from: 'constriction1',
       to: 'manometer1',
       currentSourceId: 'manometer1',
-      path: [{ x: 11, y: 2.5 }, { x: 13, y: 2.5 }, { x: 13, y: 3.5 }],
+      path: [{ x: 9.5, y: 2.1 }, { x: 11.2, y: 2.1 }, { x: 11.2, y: 3.0 }],
     },
     // Manometer tap: Low pressure side after constriction
     {
       from: 'manometer1',
       to: 'constriction1',
       currentSourceId: 'manometer1',
-      path: [{ x: 13, y: 3.5 }, { x: 13, y: 4.5 }, { x: 11, y: 4.5 }],
+      path: [{ x: 11.2, y: 3.0 }, { x: 11.2, y: 3.9 }, { x: 9.5, y: 3.9 }],
     },
   ],
   update: (components: CircuitComponent[]) => {
@@ -196,10 +224,10 @@ TRY IT OUT:
 
     const isOpen = valve.value === 1;
     const pressureDiff = pump.value || 0;
-    const restriction = constriction.value || 1;
+    const restriction = Math.max(0.5, constriction.value || 1);
 
     // I = V / R (Flow Rate = Pressure / Restriction)
-    const flowRate = isOpen && restriction > 0 ? pressureDiff / restriction : 0;
+    const flowRate = isOpen ? pressureDiff / restriction : 0;
     const deltaP = isOpen ? pressureDiff : 0;
     const valveDeltaP = isOpen ? 0 : pressureDiff;
 
@@ -210,7 +238,7 @@ TRY IT OUT:
         case 'valve1':
           return {
             ...c,
-            name: isOpen ? 'Control Valve (Open)' : 'Control Valve (Closed)',
+            name: isOpen ? 'Control Valve (Open)' : 'Control Valve (Shut)',
             current: flowRate,
             voltageDrop: valveDeltaP,
           };

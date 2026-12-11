@@ -182,13 +182,29 @@ export default function CircuitCanvas({ circuit, components, onComponentClick }:
                   c.metadata?.waterRole === 'pump' || c.type === 'Battery' ? (
                     `${c.value.toFixed(1)} bar (${c.value.toFixed(1)}V) | ${c.current.toFixed(2)} L/s`
                   ) : c.metadata?.waterRole === 'valve' || c.type === 'Switch' ? (
-                    c.value === 1 ? <span className="text-cyan-400 font-bold">VALVE OPEN</span> : <span className="text-text-muted">VALVE SHUT</span>
+                    c.value === 1 ? (
+                      <span className="text-cyan-400 font-bold">VALVE OPEN (FLOWING)</span>
+                    ) : (
+                      <span className="text-amber-400 font-bold">
+                        VALVE SHUT (ΔP = {c.voltageDrop.toFixed(1)}V | 0.0 W)
+                      </span>
+                    )
                   ) : c.metadata?.waterRole === 'constriction' || c.type === 'Resistor' ? (
-                    `Restriction: ${c.value.toFixed(1)} Ω | Flow: ${c.current.toFixed(2)} L/s`
+                    (() => {
+                      const watts = Math.max(0, c.voltageDrop * c.current);
+                      return (
+                        <span>
+                          {c.value.toFixed(1)} Ω |{' '}
+                          <span className={watts > 0 ? 'text-amber-400 font-bold' : 'text-text-muted'}>
+                            {watts.toFixed(1)} W
+                          </span>
+                        </span>
+                      );
+                    })()
                   ) : c.metadata?.waterRole === 'flowmeter' || c.type === 'Ammeter' ? (
-                    `Flow: ${c.current.toFixed(2)} L/s`
+                    `Flow: ${c.current.toFixed(2)} L/s (= ${c.current.toFixed(2)} A)`
                   ) : c.metadata?.waterRole === 'manometer' || c.type === 'Voltmeter' ? (
-                    `ΔP: ${c.voltageDrop.toFixed(1)} bar`
+                    `ΔP: ${c.voltageDrop.toFixed(1)} bar (= ${c.voltageDrop.toFixed(1)} V)`
                   ) : (
                     `${c.value} | ${formatCurrent(c.current)}`
                   )
@@ -270,28 +286,51 @@ function ComponentRenderer({ component, isWater }: { component: CircuitComponent
           </>
         );
         break;
-      case 'constriction':
+      case 'constriction': {
+        const power = Math.max(0, component.voltageDrop * component.current);
+        const heat = power > 0 ? Math.min(1, Math.pow(power / 96, 0.65)) : 0;
+        const gCol = Math.round(205 - heat * 145);
+        const bCol = Math.round(65 - heat * 55);
+        const thermalColor = heat > 0 ? `rgb(255, ${gCol}, ${bCol})` : strokeColor;
+        const pinch = 1.5 + Math.min(1, (component.value || 6) / 15) * 6.5;
+        const topThroat = 20 + pinch;
+        const botThroat = 40 - pinch;
+
+        if (heat > 0) {
+          glow = `drop-shadow(0 0 ${6 + heat * 24}px rgba(255, ${gCol}, ${bCol}, ${0.45 + heat * 0.5}))`;
+        }
+
         svgContent = (
           <>
             <rect x="0" y="0" width="60" height="60" fill={bg} />
+            {heat > 0 && (
+              <ellipse
+                cx="30"
+                cy="30"
+                rx={12 + heat * 10}
+                ry={8 + heat * 7}
+                fill={`rgba(255, ${gCol}, ${bCol}, ${0.15 + heat * 0.35})`}
+              />
+            )}
             <path 
-              d="M 0,18 L 15,18 L 25,26 L 35,26 L 45,18 L 60,18 L 60,42 L 45,42 L 35,34 L 25,34 L 15,42 L 0,42 Z" 
-              fill="#082035" 
-              stroke={strokeColor} 
-              strokeWidth="2" 
+              d={`M 0,18 L 15,18 L 25,${topThroat} L 35,${topThroat} L 45,18 L 60,18 L 60,42 L 45,42 L 35,${botThroat} L 25,${botThroat} L 15,42 L 0,42 Z`} 
+              fill={heat > 0 ? `rgba(255, ${gCol}, ${bCol}, ${0.12 + heat * 0.38})` : "#082035"} 
+              stroke={thermalColor} 
+              strokeWidth={heat > 0 ? 2.2 : 2} 
             />
             <path 
               d="M 0,30 L 60,30" 
-              stroke={isActive ? "#00f0ff" : "#051a2e"} 
-              strokeWidth={isActive ? 3 : 1} 
+              stroke={heat > 0 ? thermalColor : (isActive ? "#00f0ff" : "#051a2e")} 
+              strokeWidth={isActive ? Math.max(2, 3.5 - pinch * 0.15) : 1} 
             />
-            <line x1="30" y1="16" x2="30" y2="24" stroke={strokeColor} strokeWidth="1.5" />
-            <polygon points="30,24 28,21 32,21" fill={strokeColor} />
-            <line x1="30" y1="44" x2="30" y2="36" stroke={strokeColor} strokeWidth="1.5" />
-            <polygon points="30,36 28,39 32,39" fill={strokeColor} />
+            <line x1="30" y1="14" x2="30" y2={topThroat - 2} stroke={thermalColor} strokeWidth="1.5" />
+            <polygon points={`30,${topThroat - 2} 28,${topThroat - 5} 32,${topThroat - 5}`} fill={thermalColor} />
+            <line x1="30" y1="46" x2="30" y2={botThroat + 2} stroke={thermalColor} strokeWidth="1.5" />
+            <polygon points={`30,${botThroat + 2} 28,${botThroat + 5} 32,${botThroat + 5}`} fill={thermalColor} />
           </>
         );
         break;
+      }
       case 'flowmeter':
         svgContent = (
           <>

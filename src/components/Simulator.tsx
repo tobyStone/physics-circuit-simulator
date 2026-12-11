@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { getCircuitList } from "@/lib/simulation/circuits";
 import { repairCustomCircuit } from "@/lib/simulation/repairCustomCircuit";
 import { CircuitModel, CircuitComponent } from "@/lib/simulation/types";
@@ -8,6 +8,13 @@ import { motion } from "framer-motion";
 import { Settings, Zap, RotateCcw, BookOpen, X, Camera } from "lucide-react";
 import CircuitCanvas from "./CircuitCanvas";
 import GenerateModal from "./GenerateModal";
+import {
+  WaterTopBar,
+  WaterPowerSidebar,
+  WaterLabMode,
+  WaterHoldMode,
+  WaterExperimentPreset,
+} from "./WaterPowerLab";
 
 export default function Simulator() {
   const [circuits, setCircuits] = useState<CircuitModel[]>(getCircuitList());
@@ -15,6 +22,16 @@ export default function Simulator() {
   const [components, setComponents] = useState<CircuitComponent[]>(circuits[0].components);
   const [isNotesOpen, setIsNotesOpen] = useState(false);
   const [isGenerateModalOpen, setIsGenerateModalOpen] = useState(false);
+
+  // Water Analogy Power & Energy Lab state
+  const [waterLabMode, setWaterLabMode] = useState<WaterLabMode>("power");
+  const [waterHoldMode, setWaterHoldMode] = useState<WaterHoldMode>("voltage");
+  const [lockedCurrent, setLockedCurrent] = useState<number>(2.0);
+  const [elapsedTime, setElapsedTime] = useState<number>(10.0);
+  const [accCharge, setAccCharge] = useState<number>(20.0);
+  const [accEnergy, setAccEnergy] = useState<number>(240.0);
+  const [isAccumulating, setIsAccumulating] = useState<boolean>(false);
+  const [isRunning, setIsRunning] = useState<boolean>(false);
 
   // Load custom circuits from localStorage on mount
   useEffect(() => {
@@ -37,6 +54,12 @@ export default function Simulator() {
 
   // Initialize and run simulation on mount or circuit change
   useEffect(() => {
+    setIsRunning(false);
+    setIsAccumulating(false);
+    setElapsedTime(10.0);
+    setWaterHoldMode("voltage");
+    setLockedCurrent(2.0);
+
     // Run initial update
     try {
       const updated = activeCircuit.update(activeCircuit.components);
@@ -47,21 +70,140 @@ export default function Simulator() {
     }
   }, [activeCircuit]);
 
-  const handleComponentChange = (id: string, newValue: number) => {
-    const newComponents = (components || []).map(c => 
-      c.id === id ? { ...c, value: newValue } : c
-    );
-    // Run simulation
+  const safeComponents = components || [];
+  const isWater = Boolean(activeCircuit.metadata?.isWater);
+
+  // Derived water power/energy metrics
+  const waterPump = isWater ? safeComponents.find(c => c.id === 'pump1' || c.type === 'Battery') : undefined;
+  const waterValve = isWater ? safeComponents.find(c => c.id === 'valve1' || c.type === 'Switch') : undefined;
+  const waterConstriction = isWater ? safeComponents.find(c => c.id === 'constriction1' || c.type === 'Resistor') : undefined;
+  const waterFlowmeter = isWater ? safeComponents.find(c => c.id === 'flowmeter1' || c.type === 'Ammeter') : undefined;
+
+  const waterVoltage = waterPump?.value ?? 12;
+  const waterResistance = waterConstriction?.value ?? 6;
+  const waterIsValveOpen = (waterValve?.value ?? 1) === 1;
+  const waterCurrent = waterFlowmeter?.current ?? 0;
+  const waterPower = waterIsValveOpen ? waterVoltage * waterCurrent : 0;
+
+  const displayedCharge = isAccumulating ? accCharge : waterCurrent * elapsedTime;
+  const displayedEnergy = isAccumulating ? accEnergy : waterPower * elapsedTime;
+
+  const waterLiveRef = useRef({ current: waterCurrent, power: waterPower });
+  waterLiveRef.current = { current: waterCurrent, power: waterPower };
+
+  useEffect(() => {
+    if (!isWater || !isRunning) return;
+    let lastTick = performance.now();
+    const timer = setInterval(() => {
+      const now = performance.now();
+      const dt = Math.min(0.25, (now - lastTick) / 1000);
+      lastTick = now;
+      setElapsedTime(t => t + dt);
+      setAccCharge(q => q + waterLiveRef.current.current * dt);
+      setAccEnergy(e => e + waterLiveRef.current.power * dt);
+    }, 100);
+    return () => clearInterval(timer);
+  }, [isWater, isRunning]);
+
+  const applyComponentsUpdate = (nextComponents: CircuitComponent[]) => {
     try {
-      const updated = activeCircuit.update(newComponents);
-      setComponents(updated || newComponents);
+      const updated = activeCircuit.update(nextComponents);
+      setComponents(updated || nextComponents);
     } catch (e) {
       console.error("AI Update function failed:", e);
-      setComponents(newComponents);
+      setComponents(nextComponents);
     }
   };
 
-  const safeComponents = components || [];
+  const handleComponentChange = (id: string, newValue: number) => {
+    let newComponents = (components || []).map(c => 
+      c.id === id ? { ...c, value: newValue } : c
+    );
+
+    // In Constant Current mode on Water Circuit, changing R automatically adjusts Pump Pressure (V = I × R)
+    if (isWater && waterLabMode === "power" && waterHoldMode === "current" && id === "constriction1") {
+      const autoVoltage = Number((lockedCurrent * newValue).toFixed(2));
+      newComponents = newComponents.map(c =>
+        c.id === 'pump1' ? { ...c, value: autoVoltage } : c
+      );
+    }
+
+    applyComponentsUpdate(newComponents);
+  };
+
+  const handleWaterModeChange = (mode: WaterLabMode) => {
+    setWaterLabMode(mode);
+    if (mode === "basic") {
+      setIsRunning(false);
+      setWaterHoldMode("voltage");
+      if (waterVoltage > 24) {
+        const clamped = safeComponents.map(c => (c.id === 'pump1' ? { ...c, value: 24 } : c));
+        applyComponentsUpdate(clamped);
+      }
+    }
+  };
+
+  const handleWaterHoldModeChange = (mode: WaterHoldMode) => {
+    if (mode === "current") {
+      const rawI = waterCurrent > 0 ? waterCurrent : waterVoltage / Math.max(1, waterResistance);
+      const snappedI = Math.min(4, Math.max(0.5, Math.round(rawI * 4) / 4));
+      setLockedCurrent(snappedI);
+      setWaterHoldMode("current");
+      const syncedV = Number((snappedI * waterResistance).toFixed(2));
+      const updatedComps = safeComponents.map(c => (c.id === 'pump1' ? { ...c, value: syncedV } : c));
+      applyComponentsUpdate(updatedComps);
+    } else {
+      setWaterHoldMode("voltage");
+      if (waterVoltage > 24) {
+        const clamped = safeComponents.map(c => (c.id === 'pump1' ? { ...c, value: 24 } : c));
+        applyComponentsUpdate(clamped);
+      }
+    }
+  };
+
+  const handleLockedCurrentChange = (nextI: number) => {
+    setLockedCurrent(nextI);
+    const autoV = Number((nextI * waterResistance).toFixed(2));
+    const updatedComps = safeComponents.map(c => (c.id === 'pump1' ? { ...c, value: autoV } : c));
+    applyComponentsUpdate(updatedComps);
+  };
+
+  const handleApplyWaterPreset = (preset: WaterExperimentPreset) => {
+    setWaterHoldMode("voltage");
+    const nextComps = safeComponents.map(c => {
+      if (c.id === 'pump1') return { ...c, value: preset.voltage };
+      if (c.id === 'constriction1') return { ...c, value: preset.resistance };
+      if (c.id === 'valve1') return { ...c, value: 1 };
+      return c;
+    });
+    applyComponentsUpdate(nextComps);
+  };
+
+  const handleToggleWaterRun = () => {
+    if (!isRunning) {
+      if (!isAccumulating) {
+        setAccCharge(waterCurrent * elapsedTime);
+        setAccEnergy(waterPower * elapsedTime);
+        setIsAccumulating(true);
+      }
+      setIsRunning(true);
+    } else {
+      setIsRunning(false);
+    }
+  };
+
+  const handleWaterSnapshot10s = () => {
+    setIsRunning(false);
+    setIsAccumulating(false);
+    setElapsedTime(10.0);
+  };
+
+  const handleWaterResetTimer = () => {
+    setElapsedTime(0);
+    setAccCharge(0);
+    setAccEnergy(0);
+    setIsAccumulating(true);
+  };
 
   return (
     <div className="flex h-screen w-full bg-background text-text overflow-hidden font-sans">
@@ -124,7 +266,10 @@ export default function Simulator() {
             <Settings size={14} /> Controls
           </label>
           
-          {safeComponents.filter(c => c.metadata?.adjustable && c.type !== 'Switch').map(c => (
+          {safeComponents
+            .filter(c => c.metadata?.adjustable && c.type !== 'Switch')
+            .filter(c => !(isWater && waterLabMode === "power" && waterHoldMode === "current" && c.id === 'pump1'))
+            .map(c => (
             <motion.div 
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
@@ -148,6 +293,29 @@ export default function Simulator() {
               />
             </motion.div>
           ))}
+
+          {isWater && waterLabMode === "power" && (
+            <WaterPowerSidebar
+              holdMode={waterHoldMode}
+              onHoldModeChange={handleWaterHoldModeChange}
+              voltage={waterVoltage}
+              resistance={waterResistance}
+              current={waterCurrent}
+              power={waterPower}
+              isValveOpen={waterIsValveOpen}
+              lockedCurrent={lockedCurrent}
+              onLockedCurrentChange={handleLockedCurrentChange}
+              elapsedTime={elapsedTime}
+              isAccumulating={isAccumulating}
+              isRunning={isRunning}
+              onSnapshotTimeChange={(t) => {
+                setIsRunning(false);
+                setIsAccumulating(false);
+                setElapsedTime(t);
+              }}
+              onApplyPreset={handleApplyWaterPreset}
+            />
+          )}
         </div>
 
 
@@ -156,80 +324,63 @@ export default function Simulator() {
       {/* Main Canvas Area */}
       <div className="flex-1 min-w-0 min-h-0 relative flex flex-col bg-[radial-gradient(ellipse_at_center,_var(--color-surface)_0%,_var(--color-background)_100%)]">
         
-        {/* Readings Overlay (Fixed) */}
-        <div className="absolute top-6 right-6 flex gap-4 z-20 pointer-events-none">
-           {activeCircuit.metadata?.isWater ? (
-             <>
-               <div className="glass-panel p-4 px-6 flex flex-col items-center min-w-[130px] pointer-events-auto border-cyan-500/30">
-                  <span className="text-xs text-cyan-400 font-semibold uppercase tracking-wider mb-1">Water Flow (I)</span>
-                  <span className="text-2xl font-mono text-cyan-300 font-bold">
-                    {(safeComponents.find(c => c.id === 'flowmeter1' || c.type === 'Ammeter')?.current ?? 0).toFixed(2)}
-                    <span className="text-sm text-cyan-400/80 ml-1">L/s</span>
-                  </span>
-                  <span className="text-[10px] text-text-muted mt-0.5 font-mono">
-                    = {(safeComponents.find(c => c.id === 'flowmeter1' || c.type === 'Ammeter')?.current ?? 0).toFixed(2)} A
-                  </span>
-               </div>
-               <div className="glass-panel p-4 px-6 flex flex-col items-center min-w-[130px] pointer-events-auto border-cyan-500/30">
-                  <span className="text-xs text-cyan-400 font-semibold uppercase tracking-wider mb-1">Pressure Diff (V)</span>
-                  <span className="text-2xl font-mono text-cyan-300 font-bold">
-                    {(safeComponents.find(c => c.id === 'pump1' || c.type === 'Battery')?.value ?? 0).toFixed(1)}
-                    <span className="text-sm text-cyan-400/80 ml-1">bar</span>
-                  </span>
-                  <span className="text-[10px] text-text-muted mt-0.5 font-mono">
-                    = {(safeComponents.find(c => c.id === 'pump1' || c.type === 'Battery')?.value ?? 0).toFixed(1)} V
-                  </span>
-               </div>
-               <div className="glass-panel p-4 px-6 flex flex-col items-center min-w-[130px] pointer-events-auto border-cyan-500/30">
-                  <span className="text-xs text-cyan-400 font-semibold uppercase tracking-wider mb-1">Restriction (R)</span>
-                  <span className="text-2xl font-mono text-cyan-300 font-bold">
-                    {(safeComponents.find(c => c.id === 'constriction1' || c.type === 'Resistor')?.value ?? 0).toFixed(1)}
-                    <span className="text-sm text-cyan-400/80 ml-1">Ω</span>
-                  </span>
-                  <span className="text-[10px] text-text-muted mt-0.5 font-mono">
-                    narrow pipe
-                  </span>
-               </div>
-             </>
-           ) : (
-             <>
-               {activeCircuit.metadata?.calculateTotalResistance && (
-                 <div className="glass-panel p-4 px-6 flex flex-col items-center min-w-[120px] pointer-events-auto">
-                    <span className="text-xs text-text-muted uppercase tracking-wider mb-1">Total Resistance</span>
-                    <span className="text-2xl font-mono text-accent font-bold">
-                      {(() => {
-                        const rTotal = activeCircuit.metadata.calculateTotalResistance(safeComponents);
-                        if (!Number.isFinite(rTotal) || rTotal <= 0) {
-                          return (
-                            <>
-                              <span className="text-amber-400">∞</span>
-                              <span className="text-sm text-amber-400/70 ml-1">Ω</span>
-                            </>
-                          );
-                        }
-                        return (
-                          <>
-                            {rTotal.toFixed(2)}
-                            <span className="text-sm text-accent/70 ml-1">Ω</span>
-                          </>
-                        );
-                      })()}
-                    </span>
-                 </div>
-               )}
-               <div className="glass-panel p-4 px-6 flex flex-col items-center min-w-[120px] pointer-events-auto">
-                  <span className="text-xs text-text-muted uppercase tracking-wider mb-1">Max Current</span>
-                  <span className="text-2xl font-mono text-accent font-bold">
-                    {safeComponents.length > 0 ? (
-                       Math.max(...safeComponents.map(c => c.current)) > 900 
-                         ? <span className="text-[16px] text-red-500">SHORT CIRCUIT</span> 
-                         : <>{Math.max(...safeComponents.map(c => c.current)).toFixed(3)}<span className="text-sm text-accent/70 ml-1">A</span></>
-                    ) : "0.000A"}
-                  </span>
-               </div>
-             </>
-           )}
-        </div>
+        {/* Docked Top HUD Bar for Water Mode (Zero Overlap with Canvas) */}
+        {isWater ? (
+          <WaterTopBar
+            mode={waterLabMode}
+            onModeChange={handleWaterModeChange}
+            voltage={waterVoltage}
+            current={waterCurrent}
+            resistance={waterResistance}
+            power={waterPower}
+            isValveOpen={waterIsValveOpen}
+            elapsedTime={elapsedTime}
+            totalCharge={displayedCharge}
+            totalEnergy={displayedEnergy}
+            isRunning={isRunning}
+            onToggleRun={handleToggleWaterRun}
+            onSnapshot10s={handleWaterSnapshot10s}
+            onResetTimer={handleWaterResetTimer}
+          />
+        ) : (
+          /* Readings Overlay (Fixed) for Electrical Circuits */
+          <div className="absolute top-6 right-6 flex gap-4 z-20 pointer-events-none">
+            {activeCircuit.metadata?.calculateTotalResistance && (
+              <div className="glass-panel p-4 px-6 flex flex-col items-center min-w-[120px] pointer-events-auto">
+                <span className="text-xs text-text-muted uppercase tracking-wider mb-1">Total Resistance</span>
+                <span className="text-2xl font-mono text-accent font-bold">
+                  {(() => {
+                    const rTotal = activeCircuit.metadata.calculateTotalResistance(safeComponents);
+                    if (!Number.isFinite(rTotal) || rTotal <= 0) {
+                      return (
+                        <>
+                          <span className="text-amber-400">∞</span>
+                          <span className="text-sm text-amber-400/70 ml-1">Ω</span>
+                        </>
+                      );
+                    }
+                    return (
+                      <>
+                        {rTotal.toFixed(2)}
+                        <span className="text-sm text-accent/70 ml-1">Ω</span>
+                      </>
+                    );
+                  })()}
+                </span>
+              </div>
+            )}
+            <div className="glass-panel p-4 px-6 flex flex-col items-center min-w-[120px] pointer-events-auto">
+              <span className="text-xs text-text-muted uppercase tracking-wider mb-1">Max Current</span>
+              <span className="text-2xl font-mono text-accent font-bold">
+                {safeComponents.length > 0 ? (
+                   Math.max(...safeComponents.map(c => c.current)) > 900 
+                     ? <span className="text-[16px] text-red-500">SHORT CIRCUIT</span> 
+                     : <>{Math.max(...safeComponents.map(c => c.current)).toFixed(3)}<span className="text-sm text-accent/70 ml-1">A</span></>
+                ) : "0.000A"}
+              </span>
+            </div>
+          </div>
+        )}
 
         {/* Scrollable Canvas Container */}
         <div className="flex-1 overflow-auto relative">
@@ -257,24 +408,24 @@ export default function Simulator() {
           <motion.div 
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="glass-panel p-8 max-w-lg w-full flex flex-col gap-4 relative border border-accent/40 shadow-[0_0_30px_rgba(0,255,255,0.15)]"
+            className="glass-panel p-7 max-w-2xl max-h-[85vh] w-full flex flex-col gap-4 relative border border-accent/40 shadow-[0_0_30px_rgba(0,255,255,0.15)]"
           >
             <button 
               onClick={() => setIsNotesOpen(false)}
-              className="absolute top-4 right-4 text-text-muted hover:text-text transition-colors"
+              className="absolute top-4 right-4 text-text-muted hover:text-text transition-colors cursor-pointer"
             >
               <X size={20} />
             </button>
-            <div className="flex items-center gap-3 text-accent mb-2">
+            <div className="flex items-center gap-3 text-accent flex-shrink-0">
               <BookOpen size={24} />
               <h2 className="text-xl font-bold">SQA National 5 Notes</h2>
             </div>
-            <div className="text-sm leading-relaxed text-text/90 whitespace-pre-wrap">
+            <div className="text-sm leading-relaxed text-text/90 whitespace-pre-wrap overflow-y-auto pr-2 custom-scrollbar">
               {activeCircuit.sqaNotes}
             </div>
             <button 
               onClick={() => setIsNotesOpen(false)}
-              className="mt-4 py-2 w-full bg-surface-hover border border-border rounded-lg text-sm hover:bg-surface transition-colors"
+              className="mt-2 py-2 w-full flex-shrink-0 bg-surface-hover border border-border rounded-lg text-sm hover:bg-surface transition-colors cursor-pointer"
             >
               Close
             </button>
